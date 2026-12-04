@@ -91,6 +91,8 @@ export default function GridFlash({
   }
 
   const coloured = (round.colours?.length ?? 0) > 0;
+  const colourCount = round.colourCount ?? 0;
+  const palette = COLOURS.slice(0, colourCount);
 
   // Score is the number of rounds completed.
   const score = level - 1;
@@ -132,6 +134,7 @@ export default function GridFlash({
     <section className="flex w-full flex-col items-center gap-4" aria-label="Grid Flash">
       <p>Round {level}</p>
       <p>Cells to remember: {round.targets.length}</p>
+      {coloured && <p data-testid="colour-count">Colours: {colourCount}</p>}
       <p aria-live="polite">{phase === 'loading' ? 'Loading…' : phase === 'showing' ? 'Watch…' : 'Your turn'}</p>
       <div
         className="grid w-full gap-1"
@@ -169,7 +172,7 @@ export default function GridFlash({
       </div>
       {coloured && phase === 'input' && (
         <div role="radiogroup" aria-label="Colour" className="flex flex-wrap justify-center gap-2">
-          {COLOURS.map((c, i) => (
+          {palette.map((c, i) => (
             <button
               key={c.name}
               role="radio"

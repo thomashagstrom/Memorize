@@ -1,4 +1,4 @@
-import { COLOURS, patternForRound, seededRandom, utcDay } from '@/lib/gridFlash';
+import { colourCountForRound, patternForRound, seededRandom, utcDay } from '@/lib/gridFlash';
 
 /** Time the player is shown the pattern before they can answer. */
 export const MIN_VIEW_MS = 1200;
@@ -77,10 +77,11 @@ export function submitAnswer(
   if (taps.length === 0 || !taps.every((t) => Number.isInteger(t))) return reject(game);
   if (now - game.issuedAt < MIN_VIEW_MS + MIN_TAP_MS * taps.length) return reject(game);
 
-  // In a colour round every tap names one of the colours.
+  // In a colour round every tap names one of that level's colours; a round claiming a different colour count is rejected.
   const coloured = (game.colours ?? []).length > 0;
+  const colourCount = colourCountForRound(game.level);
   const validColours =
-    colours.length === taps.length && colours.every((c) => Number.isInteger(c) && c >= 0 && c < COLOURS.length);
+    colours.length === taps.length && colours.every((c) => Number.isInteger(c) && c >= 0 && c < colourCount);
   if (coloured && !validColours) return reject(game);
 
   const seen: number[] = [];
