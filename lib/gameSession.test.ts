@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { COLOUR_START_LEVEL, COLOURS, gridSizeForRound, patternForRound } from './gridFlash';
+import { COLOUR_START_LEVEL, COLOURS, colourCountForRound, gridSizeForRound, patternForRound } from './gridFlash';
 import { MIN_TAP_MS, MIN_VIEW_MS, newGame, submitAnswer } from './gameSession';
 
 const T0 = 1_000_000;
@@ -39,7 +39,8 @@ describe('colour levels', () => {
   it('marks a right-position, wrong-colour answer wrong', () => {
     const game = at(COLOUR_START_LEVEL);
     const colours = [...game.colours];
-    colours[colours.length - 1] = (colours[colours.length - 1] + 1) % COLOURS.length;
+    const colourCount = colourCountForRound(game.level);
+    colours[colours.length - 1] = (colours[colours.length - 1] + 1) % colourCount;
     const outcome = submitAnswer(game, game.level, [...game.targets], slow(game.targets.length), undefined, colours);
     expect(outcome.kind).toBe('over');
     expect(outcome.game.score).toBe(game.score);
@@ -57,6 +58,23 @@ describe('colour levels', () => {
   it('rejects an answer that sends no colours in a colour round', () => {
     const game = at(COLOUR_START_LEVEL);
     const outcome = submitAnswer(game, game.level, [...game.targets], slow(game.targets.length));
+    expect(outcome.kind).toBe('rejected');
+  });
+
+  it('uses 2 colours at the colour starting level, growing with level up to a fixed maximum', () => {
+    expect(colourCountForRound(COLOUR_START_LEVEL)).toBe(2);
+    expect(colourCountForRound(COLOUR_START_LEVEL + 1)).toBe(3);
+    expect(colourCountForRound(COLOUR_START_LEVEL + 100)).toBe(COLOURS.length);
+  });
+
+  it('rejects a round whose colours claim a count the server did not issue for that level', () => {
+    const game = at(COLOUR_START_LEVEL);
+    const colourCount = colourCountForRound(game.level);
+    expect(colourCount).toBeLessThan(COLOURS.length);
+    // A colour index within COLOURS but outside this level's colour count is rejected.
+    const colours = [...game.colours];
+    colours[colours.length - 1] = colourCount;
+    const outcome = submitAnswer(game, game.level, [...game.targets], slow(game.targets.length), undefined, colours);
     expect(outcome.kind).toBe('rejected');
   });
 
