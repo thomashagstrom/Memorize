@@ -178,6 +178,16 @@ export default function GridFlash({
               role="radio"
               aria-checked={colour === i}
               onClick={() => setColour(i)}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp') {
+                  return;
+                }
+                e.preventDefault();
+                const forward = e.key === 'ArrowRight' || e.key === 'ArrowDown';
+                const next = (i + (forward ? 1 : -1) + palette.length) % palette.length;
+                setColour(next);
+                (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
+              }}
               className={`min-h-12 min-w-12 rounded px-3 ${c.className} ${
                 colour === i ? 'ring-4 ring-slate-900 ring-offset-2' : ''
               }`}

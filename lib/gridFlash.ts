@@ -22,12 +22,16 @@ export type TapResult =
 /** The first round whose lit cells come in different colours; earlier rounds are single-colour. */
 export const COLOUR_START_LEVEL = 4;
 
-/** The colours a lit cell can have from the colour starting level on; each has a glyph so colour is never the only cue. */
+/**
+ * The colours a lit cell can have from the colour starting level on; each has a glyph so
+ * colour is never the only cue. Drawn from the Okabe-Ito colour-blind-safe palette, chosen
+ * to stay tellable apart under protanopia, deuteranopia and tritanopia (no red/green pair).
+ */
 export const COLOURS = [
-  { name: 'Red', glyph: '●', className: 'bg-red-600 text-white' },
-  { name: 'Blue', glyph: '■', className: 'bg-blue-700 text-white' },
-  { name: 'Green', glyph: '▲', className: 'bg-green-700 text-white' },
-  { name: 'Yellow', glyph: '◆', className: 'bg-yellow-300 text-black' },
+  { name: 'Blue', glyph: '●', className: 'bg-[#0072B2] text-white' },
+  { name: 'Orange', glyph: '■', className: 'bg-[#E69F00] text-black' },
+  { name: 'Bluish green', glyph: '▲', className: 'bg-[#009E73] text-black' },
+  { name: 'Reddish purple', glyph: '◆', className: 'bg-[#CC79A7] text-black' },
 ] as const;
 
 /** What a round shows: the lit cells and, parallel to them, each one's colour (an index into COLOURS; empty below the colour starting level). */

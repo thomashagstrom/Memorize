@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import GridFlash from './GridFlash';
-import { COLOUR_START_LEVEL } from '@/lib/gridFlash';
+import { COLOUR_START_LEVEL, COLOURS } from '@/lib/gridFlash';
 
 const cells = () => screen.getAllByRole('button', { name: /^Cell / });
 const litIndexes = () =>
@@ -127,5 +127,31 @@ describe('Grid Flash', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Play again' }));
     expect(screen.queryByText('Game over')).toBeNull();
     expect(litIndexes()).toHaveLength(2);
+  });
+
+  it('gives every colour a distinct glyph and class, with no red/green pair', () => {
+    const glyphs = COLOURS.map((c) => c.glyph);
+    const classes = COLOURS.map((c) => c.className);
+    expect(new Set(glyphs).size).toBe(COLOURS.length);
+    expect(new Set(classes).size).toBe(COLOURS.length);
+    const redGreen = ['red', 'green'];
+    const names = COLOURS.map((c) => c.name.toLowerCase());
+    expect(redGreen.every((n) => !names.includes(n))).toBe(true);
+  });
+
+  it('lets the player pick a colour with the arrow keys as well as by clicking', () => {
+    render(<GridFlash />);
+    play();
+    for (let round = 1; round < COLOUR_START_LEVEL; round++) playRoundCorrectly();
+    hide();
+    const radios = screen.getAllByRole('radio');
+    radios[0].focus();
+    fireEvent.keyDown(radios[0], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(radios[1]);
+    expect(radios[1].getAttribute('aria-checked')).toBe('true');
+    expect(radios[0].getAttribute('aria-checked')).toBe('false');
+    fireEvent.keyDown(radios[1], { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(radios[0]);
+    expect(radios[0].getAttribute('aria-checked')).toBe('true');
   });
 });
