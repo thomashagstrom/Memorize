@@ -10,6 +10,8 @@ export type Round = {
   colours?: number[];
   /** Colour the player gave each tapped cell, parallel to `taps`. */
   tapColours?: number[];
+  /** How many colours this round's palette has; 0 below the colour starting level. */
+  colourCount?: number;
 };
 
 export type TapResult =
@@ -29,21 +31,28 @@ export const COLOURS = [
 ] as const;
 
 /** What a round shows: the lit cells and, parallel to them, each one's colour (an index into COLOURS; empty below the colour starting level). */
-export type Pattern = { targets: number[]; colours: number[] };
+export type Pattern = { targets: number[]; colours: number[]; colourCount: number };
 
 /** Whether lit cells have colours in a round. */
 export const hasColours = (round: number) => round >= COLOUR_START_LEVEL;
 
-/** Picks a colour for each of `count` cells. */
-export function pickColours(count: number, random: () => number = Math.random): number[] {
-  return Array.from({ length: count }, () => Math.floor(random() * COLOURS.length));
+/** How many colours a round at the colour starting level or later uses: 2 at the start, growing by one a level up to every colour in COLOURS. */
+export function colourCountForRound(round: number): number {
+  if (!hasColours(round)) return 0;
+  return Math.min(2 + (round - COLOUR_START_LEVEL), COLOURS.length);
+}
+
+/** Picks a colour, from the first `colourCount` of COLOURS, for each of `count` cells. */
+export function pickColours(count: number, colourCount: number, random: () => number = Math.random): number[] {
+  return Array.from({ length: count }, () => Math.floor(random() * colourCount));
 }
 
 /** The pattern of a round: cells first, then colours from the same random function, so a round's cells never depend on colours. */
 export function patternForRound(round: number, random?: () => number): Pattern {
   const rand = random ?? Math.random;
   const targets = pickCells(cellsForRound(round), gridSizeForRound(round), rand);
-  return { targets, colours: hasColours(round) ? pickColours(targets.length, rand) : [] };
+  const colourCount = colourCountForRound(round);
+  return { targets, colours: colourCount > 0 ? pickColours(targets.length, colourCount, rand) : [], colourCount };
 }
 
 /** Picks `count` distinct cells out of a `size` × `size` grid. */

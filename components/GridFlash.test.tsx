@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import GridFlash from './GridFlash';
+import { COLOUR_START_LEVEL } from '@/lib/gridFlash';
 
 const cells = () => screen.getAllByRole('button', { name: /^Cell / });
 const litIndexes = () =>
@@ -15,6 +16,18 @@ function playRoundCorrectly() {
   hide();
   lit.forEach((i) => fireEvent.click(cells()[i]));
   return lit;
+}
+
+/** Reads the lit cells and, in a colour round, each one's glyph, hides them, picks the matching colour and taps each cell. */
+function playColourRoundCorrectly() {
+  const litCells = cells().map((c, i) => ({ i, lit: c.getAttribute('data-lit') === 'true', glyph: c.textContent }));
+  const lit = litCells.filter((c) => c.lit);
+  hide();
+  lit.forEach(({ i, glyph }) => {
+    if (glyph) fireEvent.click(screen.getByRole('radio', { name: new RegExp(`^${glyph}`) }));
+    fireEvent.click(cells()[i]);
+  });
+  return lit.map((c) => c.i);
 }
 
 describe('Grid Flash', () => {
@@ -86,6 +99,22 @@ describe('Grid Flash', () => {
     hide();
     fireEvent.click(cells()[lit[0]]);
     expect(screen.queryByText('Game over')).toBeNull();
+  });
+
+  it('shows the current level colour count before the pattern flashes, growing at later colour levels', () => {
+    render(<GridFlash />);
+    play();
+    for (let round = 1; round < COLOUR_START_LEVEL; round++) playRoundCorrectly();
+    // The colour count is visible as soon as the round starts, before `hide()` ends the watch phase.
+    expect(screen.getByTestId('colour-count').textContent).toBe('Colours: 2');
+    playColourRoundCorrectly();
+    expect(screen.getByTestId('colour-count').textContent).toBe('Colours: 3');
+  });
+
+  it('does not show a colour count below the colour starting level', () => {
+    render(<GridFlash />);
+    play();
+    expect(screen.queryByTestId('colour-count')).toBeNull();
   });
 
   it('starts a new game from the game over screen', () => {

@@ -5,7 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
 import { nextBest } from '@/lib/bestScore';
-import { utcDay } from '@/lib/gridFlash';
+import { colourCountForRound, utcDay } from '@/lib/gridFlash';
 import { StepError } from '@/lib/route-errors';
 import { newGame, submitAnswer, type Game } from '@/lib/gameSession';
 
@@ -81,11 +81,18 @@ export async function startGame(player: Player, daily = false) {
   } catch (e) {
     throw new StepError('save_game', e);
   }
-  return { gameId, round: game.level, targets: game.targets, colours: game.colours, counted: game.counted };
+  return {
+    gameId,
+    round: game.level,
+    targets: game.targets,
+    colours: game.colours,
+    colourCount: colourCountForRound(game.level),
+    counted: game.counted,
+  };
 }
 
 export type AnswerResponse =
-  | { kind: 'continue'; round: number; targets: number[]; colours: number[] }
+  | { kind: 'continue'; round: number; targets: number[]; colours: number[]; colourCount: number }
   | { kind: 'over'; score: number; best: number }
   | { kind: 'rejected' };
 
@@ -115,7 +122,13 @@ export async function answerRound(
     }
     tx.set(gameRef, outcome.game);
     if (outcome.kind === 'continue') {
-      return { kind: 'continue', round: outcome.game.level, targets: outcome.game.targets, colours: outcome.game.colours };
+      return {
+        kind: 'continue',
+        round: outcome.game.level,
+        targets: outcome.game.targets,
+        colours: outcome.game.colours,
+        colourCount: colourCountForRound(outcome.game.level),
+      };
     }
     const best = nextBest(profileSnap.data()?.bestScore as number | undefined, outcome.game.score);
     tx.set(profileRef, { bestScore: best, displayName: player.displayName });

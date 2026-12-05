@@ -54,7 +54,7 @@ export function createRemoteGame(getToken: () => Promise<string>, daily = false)
       );
       gameId = game.gameId;
       round = game.round;
-      return { targets: game.targets, colours: game.colours ?? [] };
+      return { targets: game.targets, colours: game.colours ?? [], colourCount: game.colourCount ?? 0 };
     },
     async answer(taps, colours) {
       const result = await post<
@@ -62,7 +62,12 @@ export function createRemoteGame(getToken: () => Promise<string>, daily = false)
       >('/api/game/answer', { gameId, round, taps, ...(colours?.length ? { colours } : {}) });
       if (result.kind === 'continue') {
         round = result.round;
-        return { kind: 'continue', targets: result.targets, colours: result.colours ?? [] };
+        return {
+          kind: 'continue',
+          targets: result.targets,
+          colours: result.colours ?? [],
+          colourCount: result.colourCount ?? 0,
+        };
       }
       return { kind: 'over', best: result.best };
     },
