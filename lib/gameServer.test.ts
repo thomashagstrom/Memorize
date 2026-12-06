@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // An in-memory stand-in for Firestore: documents by "collection/id".
 const store = new Map<string, Record<string, unknown>>();
+const saveFailure: { error?: Error } = {};
 const ref = (path: string) => ({ path });
 const fakeDb = {
   collection: (name: string) => ({ doc: (id: string) => ref(`${name}/${id}`) }),
@@ -23,7 +24,10 @@ vi.mock('firebase-admin/firestore', () => ({
     collection: (name: string) => ({
       doc: (id: string) => ({
         path: `${name}/${id}`,
-        set: async (data: Record<string, unknown>) => void store.set(`${name}/${id}`, data),
+        set: async (data: Record<string, unknown>) => {
+          if (saveFailure.error) throw saveFailure.error;
+          store.set(`${name}/${id}`, data);
+        },
       }),
     }),
     runTransaction: fakeDb.runTransaction,
@@ -80,5 +84,26 @@ describe('daily challenge attempts', () => {
     const game = await startGame(alice);
     await finishWithScoreZero(alice, game.gameId, game.targets);
     expect(dailyScores()).toHaveLength(0);
+  });
+});
+
+describe('starting a game', () => {
+  beforeEach(() => {
+    store.clear();
+    saveFailure.error = undefined;
+  });
+
+  it('saves the new game and returns it for a signed-in player and for a player with no name', async () => {
+    for (const player of [alice, { uid: 'guest-1', displayName: 'Player' }]) {
+      const started = await startGame(player);
+      expect(started.targets.length).toBeGreaterThan(0);
+      expect(store.get(`games/${started.gameId}`)).toMatchObject({ uid: player.uid });
+    }
+  });
+
+  it('throws a save_game step error that keeps the underlying code 7 and message when the save is denied', async () => {
+    saveFailure.error = Object.assign(new Error('7 PERMISSION_DENIED: nope'), { code: 7 });
+    const error = await startGame(alice).catch((e) => e);
+    expect(error).toMatchObject({ step: 'save_game', code: 7, message: '7 PERMISSION_DENIED: nope' });
   });
 });
