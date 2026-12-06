@@ -130,6 +130,22 @@ describe('Sign in with Google', () => {
     spy.mockRestore();
   });
 
+  it('says the game could not be saved and offers a Try again button that starts the game', async () => {
+    const failure = new Error('The game server could not save your new game. Please try again. (Reference: ab12cd34)');
+    failure.name = 'RequestError';
+    h.start.mockRejectedValueOnce(failure);
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<GameShell />);
+    act(() => h.listener!(player));
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toContain('could not save your new game'));
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await vi.waitFor(() => expect(cells().length).toBeGreaterThan(0));
+    expect(h.start).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+    spy.mockRestore();
+  });
+
   it('lets a signed-out player play without saving anything', async () => {
     render(<GameShell />);
     act(() => h.listener!(null));

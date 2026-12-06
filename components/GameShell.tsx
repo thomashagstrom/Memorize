@@ -59,6 +59,7 @@ export default function GameShell() {
     const game = createRemoteGame(() => user.getIdToken(), daily);
     return {
       async start() {
+        setError(null);
         try {
           const pattern = await game.start();
           setError(null);

@@ -60,6 +60,25 @@ describe('POST /api/game/start', () => {
     },
   );
 
+  it('logs the ref, the save_game step and the full code and message for a permission denied error (code 7)', async () => {
+    const { StepError } = await import('@/lib/route-errors');
+    verifyPlayer.mockResolvedValue(player);
+    const denied = Object.assign(new Error('7 PERMISSION_DENIED: Missing or insufficient permissions.'), { code: 7 });
+    startGame.mockRejectedValue(new StepError('save_game', denied));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { POST } = await import('./route');
+
+    const res = await POST(request());
+
+    const body = await res.json();
+    expect(spy.mock.calls[0][0]).toContain(`ref=${body.ref} step=save_game`);
+    expect(spy.mock.calls[0][1]).toContain('code=7');
+    expect(spy.mock.calls[0][1]).toContain('PERMISSION_DENIED: Missing or insufficient permissions.');
+    expect(spy.mock.calls[0][1]).not.toBe('7');
+    expect(JSON.stringify(body)).not.toContain('PERMISSION_DENIED');
+    spy.mockRestore();
+  });
+
   it('reports a failure while checking the player (not a silent 401)', async () => {
     const { StepError } = await import('@/lib/route-errors');
     verifyPlayer.mockRejectedValue(new StepError('config', new Error('no project')));
