@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 
 /** An error that knows which step of a route failed. */
 export class StepError extends Error {
-  code?: string;
+  code?: string | number;
   constructor(
     readonly step: string,
     cause: unknown,
   ) {
     super(cause instanceof Error ? cause.message : String(cause));
-    this.code = (cause as { code?: string } | null)?.code;
+    this.code = (cause as { code?: string | number } | null)?.code;
   }
 }
 
@@ -18,8 +18,13 @@ export class StepError extends Error {
  * a short code and the reference ID, never the raw message or a stack.
  */
 export function routeError(where: string, error: unknown) {
+  const code = error instanceof Error ? (error as { code?: string | number }).code : undefined;
   const detail =
-    error instanceof Error ? ((error as { code?: string }).code ?? error.message) : String(error);
+    error instanceof Error
+      ? code === undefined
+        ? error.message
+        : `code=${code} message=${error.message}`
+      : String(error);
   const step = error instanceof StepError ? error.step : 'unknown';
   const ref = randomUUID().slice(0, 8);
   console.error(`[${where}] ref=${ref} step=${step}`, detail);

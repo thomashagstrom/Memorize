@@ -31,6 +31,7 @@ export default function GridFlash({
   // The first round is drawn on Play, not while rendering, so prerender and hydration agree.
   const [round, setRound] = useState<Round>({ targets: [], taps: [] });
   const [phase, setPhase] = useState<Phase>('idle');
+  const [startFailed, setStartFailed] = useState(false);
   // The colour the next tapped cell gets in a colour round.
   const [colour, setColour] = useState(0);
 
@@ -82,11 +83,15 @@ export default function GridFlash({
     setPhase('loading');
     remote.start().then(
       (pattern) => {
+        setStartFailed(false);
         setColour(0);
         setRound({ ...pattern, taps: [], tapColours: [] });
         setPhase('showing');
       },
-      () => setPhase('idle'),
+      () => {
+        setStartFailed(true);
+        setPhase('idle');
+      },
     );
   }
 
@@ -105,7 +110,7 @@ export default function GridFlash({
           className="rounded bg-blue-700 px-6 py-3 text-white hover:bg-blue-800"
           onClick={newGame}
         >
-          Play
+          {startFailed ? 'Try again' : 'Play'}
         </button>
       </section>
     );
