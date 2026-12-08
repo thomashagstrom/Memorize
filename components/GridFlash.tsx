@@ -6,6 +6,7 @@ import type { RemoteGame } from '@/lib/gameClient';
 import {
   COLOURS,
   gridSizeForRound,
+  ORDER_FLASH_MS,
   patternForRound,
   startRound,
   tapCell,
@@ -14,7 +15,10 @@ import {
   type Round,
 } from '@/lib/gridFlash';
 
-type Phase = 'idle' | 'loading' | 'showing' | 'input' | 'over';
+type Phase = 'idle' | 'loading' | 'notice' | 'showing' | 'input' | 'over';
+
+/** Browser storage key remembering that the player has been told the order counts. */
+const ORDER_NOTICE_KEY = 'grid-flash-order-notice-seen';
 
 /** Grid Flash: watch the lit cells, then tap them from memory. */
 export default function GridFlash({
@@ -34,12 +38,39 @@ export default function GridFlash({
   const [startFailed, setStartFailed] = useState(false);
   // The colour the next tapped cell gets in a colour round.
   const [colour, setColour] = useState(0);
+  // Which cell of an order round is lit while it is being shown.
+  const [step, setStep] = useState(0);
+  const [orderNoticeSeen, setOrderNoticeSeen] = useState(false);
 
   useEffect(() => {
     if (phase !== 'showing') return;
+    if (round.ordered) {
+      // One cell at a time, each lit for ORDER_FLASH_MS, then the player's turn.
+      const timer = setTimeout(
+        () => (step + 1 < round.targets.length ? setStep(step + 1) : setPhase('input')),
+        flashMs ?? ORDER_FLASH_MS,
+      );
+      return () => clearTimeout(timer);
+    }
     const timer = setTimeout(() => setPhase('input'), flashMs ?? viewMsForCells(round.targets.length));
     return () => clearTimeout(timer);
-  }, [phase, round, flashMs]);
+  }, [phase, round, flashMs, step]);
+
+  /** Starts showing a round; the first order round of this browser is announced first. */
+  function show(pattern: Pattern) {
+    setStep(0);
+    let seen = true;
+    if (pattern.ordered) {
+      try {
+        seen = localStorage.getItem(ORDER_NOTICE_KEY) === '1';
+        if (!seen) localStorage.setItem(ORDER_NOTICE_KEY, '1');
+      } catch {
+        seen = orderNoticeSeen;
+      }
+      setOrderNoticeSeen(true);
+    }
+    setPhase(pattern.ordered && !seen && !orderNoticeSeen ? 'notice' : 'showing');
+  }
 
   function endGame() {
     setPhase('over');
@@ -50,7 +81,7 @@ export default function GridFlash({
     setLevel(level + 1);
     setColour(0);
     setRound({ ...pattern, taps: [], tapColours: [] });
-    setPhase('showing');
+    show(pattern);
   }
 
   function onTap(cell: number) {
@@ -77,7 +108,7 @@ export default function GridFlash({
     setLevel(1);
     if (!remote) {
       setRound(startRound(1));
-      setPhase('showing');
+      show({ targets: [], colours: [], colourCount: 0 });
       return;
     }
     setPhase('loading');
@@ -86,7 +117,7 @@ export default function GridFlash({
         setStartFailed(false);
         setColour(0);
         setRound({ ...pattern, taps: [], tapColours: [] });
-        setPhase('showing');
+        show(pattern);
       },
       () => {
         setStartFailed(true);
@@ -134,13 +165,29 @@ export default function GridFlash({
   }
 
   const size = gridSizeForRound(level);
+  const flashingCell = round.ordered && phase === 'showing' ? round.targets[step] : undefined;
 
   return (
     <section className="flex w-full flex-col items-center gap-4" aria-label="Grid Flash">
       <p>Round {level}</p>
       <p>Cells to remember: {round.targets.length}</p>
       {coloured && <p data-testid="colour-count">Colours: {colourCount}</p>}
-      <p aria-live="polite">{phase === 'loading' ? 'Loading…' : phase === 'showing' ? 'Watch…' : 'Your turn'}</p>
+      {phase === 'notice' && (
+        <div role="alert" className="flex flex-col items-center gap-2">
+          <p data-testid="order-notice">
+            From now on the order counts: squares light up one after another, and you must tap them in the same order.
+          </p>
+          <button
+            className="rounded bg-blue-700 px-6 py-3 text-white hover:bg-blue-800"
+            onClick={() => setPhase('showing')}
+          >
+            Show me
+          </button>
+        </div>
+      )}
+      <p aria-live="polite">
+        {phase === 'loading' ? 'Loading…' : phase === 'showing' ? 'Watch…' : phase === 'notice' ? '' : 'Your turn'}
+      </p>
       <div
         className="grid w-full gap-1"
         style={{
@@ -150,7 +197,7 @@ export default function GridFlash({
       >
         {Array.from({ length: size * size }, (_, cell) => {
           const lit =
-            (phase === 'showing' && round.targets.includes(cell)) ||
+            (phase === 'showing' && (round.ordered ? flashingCell === cell : round.targets.includes(cell))) ||
             (phase === 'input' && round.taps.includes(cell));
           const shownColour =
             coloured && lit

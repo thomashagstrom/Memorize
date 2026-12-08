@@ -5,7 +5,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 
 import { nextBest } from '@/lib/bestScore';
-import { colourCountForRound, utcDay } from '@/lib/gridFlash';
+import { colourCountForRound, isOrderLevel, utcDay } from '@/lib/gridFlash';
 import { StepError } from '@/lib/route-errors';
 import { newGame, submitAnswer, type Game } from '@/lib/gameSession';
 
@@ -87,12 +87,13 @@ export async function startGame(player: Player, daily = false) {
     targets: game.targets,
     colours: game.colours,
     colourCount: colourCountForRound(game.level),
+    ordered: isOrderLevel(game.level),
     counted: game.counted,
   };
 }
 
 export type AnswerResponse =
-  | { kind: 'continue'; round: number; targets: number[]; colours: number[]; colourCount: number }
+  | { kind: 'continue'; round: number; targets: number[]; colours: number[]; colourCount: number; ordered: boolean }
   | { kind: 'over'; score: number; best: number }
   | { kind: 'rejected' };
 
@@ -128,6 +129,7 @@ export async function answerRound(
         targets: outcome.game.targets,
         colours: outcome.game.colours,
         colourCount: colourCountForRound(outcome.game.level),
+        ordered: isOrderLevel(outcome.game.level),
       };
     }
     const best = nextBest(profileSnap.data()?.bestScore as number | undefined, outcome.game.score);

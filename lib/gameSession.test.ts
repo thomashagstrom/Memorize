@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { COLOUR_START_LEVEL, COLOURS, colourCountForRound, gridSizeForRound, patternForRound } from './gridFlash';
+import {
+  COLOUR_START_LEVEL,
+  COLOURS,
+  ORDER_START_LEVEL,
+  colourCountForRound,
+  gridSizeForRound,
+  patternForRound,
+  seededRandom,
+  utcDay,
+} from './gridFlash';
 import { MIN_TAP_MS, MIN_VIEW_MS, newGame, submitAnswer } from './gameSession';
 
 const T0 = 1_000_000;
@@ -91,6 +100,48 @@ describe('colour levels', () => {
     expect(a.colours.length).toBeGreaterThan(0);
     expect(b.targets).toEqual(a.targets);
     expect(b.colours).toEqual(a.colours);
+  });
+});
+
+describe('order levels', () => {
+  const orderGame = () => ({
+    ...newGame('u1', T0),
+    level: ORDER_START_LEVEL,
+    ...patternForRound(ORDER_START_LEVEL, seededRandom('order')),
+  });
+
+  it('flashes cells one at a time from the first order level onward, not before', () => {
+    expect(patternForRound(ORDER_START_LEVEL - 1, seededRandom('a')).ordered).toBe(false);
+    expect(patternForRound(ORDER_START_LEVEL, seededRandom('a')).ordered).toBe(true);
+  });
+
+  it('accepts the taps in the flash order', () => {
+    const game = orderGame();
+    const out = submitAnswer(game, game.level, [...game.targets], slow(game.targets.length), undefined, [...game.colours]);
+    expect(out.kind).toBe('continue');
+  });
+
+  it('marks a round failed when every cell and colour is right but tapped in the wrong order', () => {
+    const game = orderGame();
+    // The player taps a lit cell, in its own colour, before its turn; the round ends on that tap.
+    const out = submitAnswer(game, game.level, [game.targets[1]], slow(1), undefined, [game.colours[1]]);
+    expect(out.kind).toBe('over');
+    expect(out.game.score).toBe(0);
+  });
+
+  it('gives the same flash order for the same daily round', () => {
+    const day = Date.UTC(2026, 0, 5, 3);
+    const roundOf = (now: number) => ({
+      ...newGame('u', now, undefined, { counted: true }),
+      ...patternForRound(ORDER_START_LEVEL, seededRandom(`${utcDay(now)}:${ORDER_START_LEVEL}`)),
+    });
+    expect(roundOf(day).targets).toEqual(roundOf(day + 3_600_000).targets);
+  });
+
+  it('does not require order below the first order level', () => {
+    const game = { ...newGame('u1', T0), ...patternForRound(3, seededRandom('x')), level: 3 };
+    const out = submitAnswer(game, 3, [...game.targets].reverse(), slow(game.targets.length));
+    expect(out.kind).toBe('continue');
   });
 });
 
