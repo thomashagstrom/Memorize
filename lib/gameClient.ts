@@ -12,6 +12,14 @@ export class RequestError extends Error {
   }
 }
 
+/** Firebase codes that mean the stored sign-in can no longer be renewed. */
+const SESSION_ENDED_CODES = new Set([
+  'auth/invalid-refresh-token',
+  'auth/user-token-expired',
+  'auth/user-disabled',
+  'auth/user-not-found',
+]);
+
 /** What the game needs from the server: it issues each round and scores the answers. */
 export type RemoteGame = {
   /** Starts a game and resolves to the first round's pattern. */
@@ -29,11 +37,22 @@ export function createRemoteGame(getToken: () => Promise<string>, daily = false)
   let round = 0;
 
   async function post<T>(path: string, body?: unknown): Promise<T> {
+    // The token is fetched outside the try below: a stored sign-in that can no longer be renewed
+    // is an expired session, not a server that cannot be reached.
+    let token: string;
+    try {
+      token = await getToken();
+    } catch (e) {
+      const code = (e as { code?: string } | null)?.code;
+      console.error('Could not get a sign-in token:', code ?? 'unknown');
+      if (code && SESSION_ENDED_CODES.has(code)) throw new RequestError(describeRouteError(401), 401);
+      throw new RequestError(describeRouteError());
+    }
     let res: Response;
     try {
       res = await fetch(path, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${await getToken()}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {

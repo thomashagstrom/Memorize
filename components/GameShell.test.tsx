@@ -156,3 +156,29 @@ describe('Sign in with Google', () => {
     expect(h.loadBest).not.toHaveBeenCalled();
   });
 });
+
+describe('an expired session on Play', () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
+
+  it('signs the player out and says so', async () => {
+    h.listener = null;
+    h.loadBest.mockResolvedValue(5);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    h.start.mockRejectedValue(
+      Object.assign(new Error('Your session has expired, please sign in again.'), {
+        name: 'RequestError',
+        status: 401,
+      }),
+    );
+    render(<GameShell />);
+    act(() => h.listener?.(player));
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    await act(async () => {});
+    expect(h.signOut).toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('Your session has expired, please sign in again.');
+  });
+});

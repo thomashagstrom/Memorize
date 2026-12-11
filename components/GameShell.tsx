@@ -66,6 +66,8 @@ export default function GameShell() {
           return pattern;
         } catch (e) {
           console.error('Could not start the game:', (e as { status?: number }).status ?? 'no response');
+          // A 401 means the sign-in is no longer good: sign out so the player can sign in again.
+          if ((e as { status?: number }).status === 401) void signOut(getFirebase().auth);
           setError(
             e instanceof Error && e.name === 'RequestError'
               ? e.message
@@ -80,6 +82,11 @@ export default function GameShell() {
           if (result.kind === 'over') setBest({ uid: user.uid, value: result.best });
           return result;
         } catch (e) {
+          if ((e as { status?: number }).status === 401) {
+            void signOut(getFirebase().auth);
+            setError(e instanceof Error ? e.message : 'Your session has expired, please sign in again.');
+            throw e;
+          }
           setError('Could not save your score.');
           throw e;
         }
