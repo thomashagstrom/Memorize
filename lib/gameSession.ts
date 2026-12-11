@@ -1,4 +1,4 @@
-import { colourCountForRound, patternForRound, seededRandom, utcDay } from '@/lib/gridFlash';
+import { colourCountForRound, isOrderLevel, patternForRound, seededRandom, utcDay } from '@/lib/gridFlash';
 
 /** Time the player is shown the pattern before they can answer. */
 export const MIN_VIEW_MS = 1200;
@@ -84,10 +84,12 @@ export function submitAnswer(
     colours.length === taps.length && colours.every((c) => Number.isInteger(c) && c >= 0 && c < colourCount);
   if (coloured && !validColours) return reject(game);
 
+  // In an order round the taps must come in the order the cells flashed.
+  const ordered = isOrderLevel(game.level);
   const seen: number[] = [];
   for (const [i, cell] of taps.entries()) {
     const at = game.targets.indexOf(cell);
-    if (at < 0 || seen.includes(cell) || (coloured && game.colours[at] !== colours[i])) {
+    if (at < 0 || seen.includes(cell) || (ordered && game.targets[i] !== cell) || (coloured && game.colours[at] !== colours[i])) {
       // A wrong tap is the player's last one.
       if (i !== taps.length - 1) return reject(game);
       return { kind: 'over', game: { ...game, over: true } };
