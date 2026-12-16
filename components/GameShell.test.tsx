@@ -23,7 +23,7 @@ vi.mock('firebase/auth', () => ({
 vi.mock('@/lib/firebase', () => ({ getFirebase: () => ({ auth: {}, db: {} }) }));
 vi.mock('@/lib/bestScore', () => ({ loadBest: h.loadBest }));
 vi.mock('@/lib/gameClient', () => ({
-  createRemoteGame: () => ({ start: h.start, answer: h.answer }),
+  createSavedGame: () => ({ start: h.start, answer: h.answer }),
 }));
 
 import GameShell from './GameShell';

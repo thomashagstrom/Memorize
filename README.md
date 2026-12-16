@@ -45,18 +45,16 @@ npm run emulators   # Auth on :9099, Firestore on :8081, dashboard on :4000
 npm run dev         # in a second terminal
 ```
 
-- `lib/firebase.ts` builds the Firebase clients. With no
-  `NEXT_PUBLIC_FIREBASE_PROJECT_ID` set it uses the emulators.
-- `firestore.rules` is the security policy. It is closed by default: each signed-in
-  person can read and write only their own `notes`. Open a new path on purpose, and
-  review every change to this file.
-- Scores are checked by the server. For a signed-in player, `app/api/game/start` and
-  `app/api/game/answer` (logic in `lib/gameSession.ts`, storage in `lib/gameServer.ts`)
-  issue each round, score the submitted taps, and reject impossible results silently
-  (too fast, a round never issued, a game submitted twice). Only the server writes
-  `profiles`; `firestore.rules` denies every browser write. The server uses the Firebase
-  Admin SDK with the app's default credentials on App Hosting, or the emulators when
-  `NEXT_PUBLIC_FIREBASE_PROJECT_ID` is unset. No new setting is needed. The rules change
-  has no automated test: it is not run against the emulator here.
+- `lib/firebase.ts` builds the Firebase clients. LoomShift hosting gives the app its project,
+  sign-in tenant and database while it runs (`FIREBASE_WEB_CONFIG`, read through
+  `lib/firebase-runtime-config.ts`). Otherwise the `NEXT_PUBLIC_FIREBASE_*` settings are used, and
+  with no `NEXT_PUBLIC_FIREBASE_PROJECT_ID` set, the emulators.
+- There is no game server. The rounds are issued and scored in the browser
+  (`lib/gameClient.ts`, rules of the game in `lib/gameSession.ts`), and the player's browser saves
+  the result (`lib/scoreStore.ts`).
+- `firestore.rules` is the security policy, closed by default. A player can write only their own
+  score entries, a best score only rises and a day's counted score is written once. **The rules
+  cannot tell whether a score was really played**, so a determined player can put a made-up score
+  on the leaderboard. Review every change to this file.
 - `apphosting.yaml` sets the limits for Firebase App Hosting, where this app is
   deployed once a Firebase project is connected.

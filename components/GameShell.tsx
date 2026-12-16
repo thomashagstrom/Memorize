@@ -13,7 +13,7 @@ import Link from 'next/link';
 
 import { loadBest } from '@/lib/bestScore';
 import { getFirebase } from '@/lib/firebase';
-import { createRemoteGame, type RemoteGame } from '@/lib/gameClient';
+import { createSavedGame, type SavedGame } from '@/lib/gameClient';
 
 import GridFlash from './GridFlash';
 
@@ -52,11 +52,11 @@ export default function GameShell() {
     }
   }
 
-  // Signed-in players play against the server, which issues the rounds and
-  // scores the answers. Guests play locally and nothing is saved.
-  const remote = useMemo<RemoteGame | undefined>(() => {
+  // A signed-in player's game is scored and saved. Guests play and nothing is saved.
+  const remote = useMemo<SavedGame | undefined>(() => {
     if (!user) return undefined;
-    const game = createRemoteGame(() => user.getIdToken(), daily);
+    const player = { uid: user.uid, displayName: user.displayName ?? user.email ?? 'Player' };
+    const game = createSavedGame(player, () => user.getIdToken(), daily);
     return {
       async start() {
         setError(null);
