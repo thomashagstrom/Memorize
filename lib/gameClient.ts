@@ -40,6 +40,7 @@ const patternOf = (game: Game): Pattern => ({
   colours: game.colours,
   colourCount: colourCountForRound(game.level),
   ordered: isOrderLevel(game.level),
+  reverse: game.reverse ?? false,
 });
 
 const codeOf = (e: unknown) => (e as { code?: string } | null)?.code;

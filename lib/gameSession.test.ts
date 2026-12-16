@@ -143,6 +143,46 @@ describe('order levels', () => {
     const out = submitAnswer(game, 3, [...game.targets].reverse(), slow(game.targets.length));
     expect(out.kind).toBe('continue');
   });
+
+  it('accepts the taps in reverse order in a reverse round', () => {
+    const game = {
+      ...newGame('u1', T0),
+      level: ORDER_START_LEVEL,
+      ...patternForRound(ORDER_START_LEVEL, seededRandom('b')),
+    };
+    expect(game.reverse).toBe(true);
+    const out = submitAnswer(
+      game,
+      game.level,
+      [...game.targets].reverse(),
+      slow(game.targets.length),
+      undefined,
+      [...game.colours].reverse(),
+    );
+    expect(out.kind).toBe('continue');
+  });
+
+  it('rejects the flash order itself in a reverse round', () => {
+    const game = {
+      ...newGame('u1', T0),
+      level: ORDER_START_LEVEL,
+      ...patternForRound(ORDER_START_LEVEL, seededRandom('b')),
+    };
+    expect(game.reverse).toBe(true);
+    // The player taps the flash's first cell, which is right in a forward round but is this round's last cell to tap.
+    const out = submitAnswer(game, game.level, [game.targets[0]], slow(1), undefined, [game.colours[0]]);
+    expect(out.kind).toBe('over');
+    expect(out.game.score).toBe(0);
+  });
+
+  it('gives the same reverse flag to every daily player for the same round', () => {
+    const day = Date.UTC(2026, 0, 5, 3);
+    const roundOf = (now: number) => ({
+      ...newGame('u', now, undefined, { counted: true }),
+      ...patternForRound(ORDER_START_LEVEL, seededRandom(`${utcDay(now)}:${ORDER_START_LEVEL}`)),
+    });
+    expect(roundOf(day).reverse).toBe(roundOf(day + 3_600_000).reverse);
+  });
 });
 
 describe('daily challenge patterns', () => {
@@ -174,8 +214,11 @@ describe('endless rounds', () => {
     let now = T0;
     for (let round = 1; round <= 15; round++) {
       const previous = game.targets;
+      const previousColours = game.colours;
       now += MIN_VIEW_MS + MIN_TAP_MS * previous.length + 1;
-      const outcome = submitAnswer(game, round, [...previous], now, undefined, [...game.colours]);
+      const taps = game.reverse ? [...previous].reverse() : [...previous];
+      const colours = game.reverse ? [...previousColours].reverse() : [...previousColours];
+      const outcome = submitAnswer(game, round, taps, now, undefined, colours);
       expect(outcome.kind).toBe('continue');
       game = outcome.game;
       expect(game.targets).not.toEqual(previous);

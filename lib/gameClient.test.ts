@@ -36,6 +36,24 @@ describe('a saved game', () => {
     expect(store.saveResult).toHaveBeenCalledWith(player, 1, undefined);
   });
 
+  it('tells the player when a round is to be tapped back in reverse', async () => {
+    // A random value this low makes every order round a reverse one.
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const game = createSavedGame(player, signedIn);
+    let pattern = await game.start();
+    let colours: number[] = pattern.colours;
+    for (let round = 1; !pattern.ordered; round++) {
+      think();
+      pattern = (await game.answer(pattern.targets, colours)) as typeof pattern;
+      colours = pattern.colours;
+    }
+    expect(pattern.reverse).toBe(true);
+    think();
+    const back = [...pattern.targets].reverse();
+    const next = await game.answer(back, [...colours].reverse());
+    expect(next).toMatchObject({ kind: 'continue' });
+  });
+
   it('counts the first daily game of the day and not a later one', async () => {
     const counted = createSavedGame(player, signedIn, true);
     const pattern = await counted.start();

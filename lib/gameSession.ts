@@ -13,6 +13,8 @@ export type Game = {
   targets: number[];
   /** Colour of each target, parallel to `targets`; empty below the colour starting level. */
   colours: number[];
+  /** In an order round, whether the targets must be tapped back in the opposite order to the flash. */
+  reverse?: boolean;
   /** When the server issued the current round, in epoch milliseconds. */
   issuedAt: number;
   /** Rounds completed so far; this is the score. */
@@ -84,12 +86,14 @@ export function submitAnswer(
     colours.length === taps.length && colours.every((c) => Number.isInteger(c) && c >= 0 && c < colourCount);
   if (coloured && !validColours) return reject(game);
 
-  // In an order round the taps must come in the order the cells flashed.
+  // In an order round the taps must come in the order the cells flashed, or back to front in a reverse round.
   const ordered = isOrderLevel(game.level);
+  const reverse = game.reverse ?? false;
   const seen: number[] = [];
   for (const [i, cell] of taps.entries()) {
     const at = game.targets.indexOf(cell);
-    if (at < 0 || seen.includes(cell) || (ordered && game.targets[i] !== cell) || (coloured && game.colours[at] !== colours[i])) {
+    const expected = reverse ? game.targets[game.targets.length - 1 - i] : game.targets[i];
+    if (at < 0 || seen.includes(cell) || (ordered && expected !== cell) || (coloured && game.colours[at] !== colours[i])) {
       // A wrong tap is the player's last one.
       if (i !== taps.length - 1) return reject(game);
       return { kind: 'over', game: { ...game, over: true } };
