@@ -88,12 +88,21 @@ export async function startGame(player: Player, daily = false) {
     colours: game.colours,
     colourCount: colourCountForRound(game.level),
     ordered: isOrderLevel(game.level),
+    reverse: game.reverse ?? false,
     counted: game.counted,
   };
 }
 
 export type AnswerResponse =
-  | { kind: 'continue'; round: number; targets: number[]; colours: number[]; colourCount: number; ordered: boolean }
+  | {
+      kind: 'continue';
+      round: number;
+      targets: number[];
+      colours: number[];
+      colourCount: number;
+      ordered: boolean;
+      reverse: boolean;
+    }
   | { kind: 'over'; score: number; best: number }
   | { kind: 'rejected' };
 
@@ -130,6 +139,7 @@ export async function answerRound(
         colours: outcome.game.colours,
         colourCount: colourCountForRound(outcome.game.level),
         ordered: isOrderLevel(outcome.game.level),
+        reverse: outcome.game.reverse ?? false,
       };
     }
     const best = nextBest(profileSnap.data()?.bestScore as number | undefined, outcome.game.score);

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import GridFlash from './GridFlash';
-import { COLOUR_START_LEVEL, COLOURS } from '@/lib/gridFlash';
+import { cellsForRound, COLOUR_START_LEVEL, COLOURS, ORDER_START_LEVEL } from '@/lib/gridFlash';
 
 const cells = () => screen.getAllByRole('button', { name: /^Cell / });
 const litIndexes = () =>
@@ -28,6 +28,18 @@ function playColourRoundCorrectly() {
     fireEvent.click(cells()[i]);
   });
   return lit.map((c) => c.i);
+}
+
+/** Dismisses the order notice if shown, reads the flashed cells one at a time, then leaves the round ready for input. */
+function playOrderedRound(length: number) {
+  const notice = screen.queryByTestId('order-notice');
+  if (notice) fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
+  const seq: number[] = [];
+  for (let i = 0; i < length; i++) {
+    seq.push(litIndexes()[0]);
+    act(() => void vi.advanceTimersByTime(700));
+  }
+  return seq;
 }
 
 describe('Grid Flash', () => {
@@ -153,5 +165,33 @@ describe('Grid Flash', () => {
     fireEvent.keyDown(radios[1], { key: 'ArrowLeft' });
     expect(document.activeElement).toBe(radios[0]);
     expect(radios[0].getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('shows a Reverse label while a reverse round flashes and is tapped, and accepts the pattern tapped back', () => {
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    render(<GridFlash />);
+    play();
+    for (let round = 1; round < ORDER_START_LEVEL; round++) {
+      if (round < COLOUR_START_LEVEL) playRoundCorrectly();
+      else playColourRoundCorrectly();
+    }
+    const seq = playOrderedRound(cellsForRound(ORDER_START_LEVEL));
+    expect(screen.getByTestId('reverse-label')).toBeTruthy();
+    [...seq].reverse().forEach((i) => fireEvent.click(cells()[i]));
+    expect(screen.getByText(`Round ${ORDER_START_LEVEL + 1}`)).toBeTruthy();
+    randomSpy.mockRestore();
+  });
+
+  it('does not show a Reverse label in a forward order round', () => {
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    render(<GridFlash />);
+    play();
+    for (let round = 1; round < ORDER_START_LEVEL; round++) {
+      if (round < COLOUR_START_LEVEL) playRoundCorrectly();
+      else playColourRoundCorrectly();
+    }
+    playOrderedRound(cellsForRound(ORDER_START_LEVEL));
+    expect(screen.queryByTestId('reverse-label')).toBeNull();
+    randomSpy.mockRestore();
   });
 });

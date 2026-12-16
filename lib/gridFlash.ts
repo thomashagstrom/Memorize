@@ -14,6 +14,8 @@ export type Round = {
   colourCount?: number;
   /** Whether the lit cells flash one at a time and must be tapped in the order of `targets`. */
   ordered?: boolean;
+  /** In an order round, whether the cells must be tapped back in the opposite order to the flash. */
+  reverse?: boolean;
 };
 
 export type TapResult =
@@ -37,7 +39,7 @@ export const COLOURS = [
 ] as const;
 
 /** What a round shows: the lit cells and, parallel to them, each one's colour (an index into COLOURS; empty below the colour starting level). */
-export type Pattern = { targets: number[]; colours: number[]; colourCount: number; ordered?: boolean };
+export type Pattern = { targets: number[]; colours: number[]; colourCount: number; ordered?: boolean; reverse?: boolean };
 
 /** The first round whose cells flash one at a time and must be tapped in that order; it comes after the colour count has reached every colour. */
 export const ORDER_START_LEVEL = 8;
@@ -62,16 +64,18 @@ export function pickColours(count: number, colourCount: number, random: () => nu
   return Array.from({ length: count }, () => Math.floor(random() * colourCount));
 }
 
-/** The pattern of a round: cells first, then colours from the same random function, so a round's cells never depend on colours. */
+/** The pattern of a round: cells first, then colours, then whether it is reverse, all from the same random function, so a round's cells never depend on what is drawn after them. */
 export function patternForRound(round: number, random?: () => number): Pattern {
   const rand = random ?? Math.random;
   const targets = pickCells(cellsForRound(round), gridSizeForRound(round), rand);
   const colourCount = colourCountForRound(round);
+  const ordered = isOrderLevel(round);
   return {
     targets,
     colours: colourCount > 0 ? pickColours(targets.length, colourCount, rand) : [],
     colourCount,
-    ordered: isOrderLevel(round),
+    ordered,
+    reverse: ordered && rand() < 0.5,
   };
 }
 
@@ -141,7 +145,10 @@ export function startRound(round: number, random?: () => number): Round {
 export function tapCell(round: Round, cell: number, colour?: number): TapResult {
   const at = round.targets.indexOf(cell);
   if (at < 0 || round.taps.includes(cell)) return { kind: 'wrong' };
-  if (round.ordered && round.targets[round.taps.length] !== cell) return { kind: 'wrong' };
+  const expected = round.reverse
+    ? round.targets[round.targets.length - 1 - round.taps.length]
+    : round.targets[round.taps.length];
+  if (round.ordered && expected !== cell) return { kind: 'wrong' };
   if (round.colours?.length && round.colours[at] !== colour) return { kind: 'wrong' };
   const taps = [...round.taps, cell];
   if (taps.length === round.targets.length) return { kind: 'complete' };
