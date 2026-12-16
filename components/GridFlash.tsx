@@ -172,6 +172,11 @@ export default function GridFlash({
       <p>Round {level}</p>
       <p>Cells to remember: {round.targets.length}</p>
       {coloured && <p data-testid="colour-count">Colours: {colourCount}</p>}
+      {round.reverse && (phase === 'showing' || phase === 'input') && (
+        <p data-testid="reverse-label" className="font-bold">
+          Reverse
+        </p>
+      )}
       {phase === 'notice' && (
         <div role="alert" className="flex flex-col items-center gap-2">
           <p data-testid="order-notice">

@@ -73,7 +73,13 @@ export function createRemoteGame(getToken: () => Promise<string>, daily = false)
       );
       gameId = game.gameId;
       round = game.round;
-      return { targets: game.targets, colours: game.colours ?? [], colourCount: game.colourCount ?? 0, ordered: game.ordered ?? false };
+      return {
+        targets: game.targets,
+        colours: game.colours ?? [],
+        colourCount: game.colourCount ?? 0,
+        ordered: game.ordered ?? false,
+        reverse: game.reverse ?? false,
+      };
     },
     async answer(taps, colours) {
       const result = await post<
@@ -87,6 +93,7 @@ export function createRemoteGame(getToken: () => Promise<string>, daily = false)
           colours: result.colours ?? [],
           colourCount: result.colourCount ?? 0,
           ordered: result.ordered ?? false,
+          reverse: result.reverse ?? false,
         };
       }
       return { kind: 'over', best: result.best };
