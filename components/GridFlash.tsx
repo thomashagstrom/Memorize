@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import type { RemoteGame } from '@/lib/gameClient';
+import type { SavedGame } from '@/lib/gameClient';
 import {
   COLOURS,
   gridSizeForRound,
@@ -29,7 +29,7 @@ export default function GridFlash({
   flashMs?: number;
   onGameOver?: (score: number) => void;
   /** When given, the server issues every round and scores the answers. */
-  remote?: RemoteGame;
+  remote?: SavedGame;
 }) {
   const [level, setLevel] = useState(1);
   // The first round is drawn on Play, not while rendering, so prerender and hydration agree.

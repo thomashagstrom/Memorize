@@ -1,7 +1,8 @@
-import type { Pattern } from '@/lib/gridFlash';
-import { describeRouteError } from '@/lib/route-errors';
+import { colourCountForRound, isOrderLevel, type Pattern } from '@/lib/gridFlash';
+import { newGame, submitAnswer, type Game } from '@/lib/gameSession';
+import { claimDailyAttempt, saveResult, type Player } from '@/lib/scoreStore';
 
-/** A failed request, carrying the plain sentence to show the player. */
+/** A failed game step, carrying the plain sentence to show the player. */
 export class RequestError extends Error {
   constructor(
     message: string,
@@ -12,6 +13,9 @@ export class RequestError extends Error {
   }
 }
 
+export const SESSION_EXPIRED = 'Your session has expired, please sign in again.';
+export const START_FAILED = 'We could not start the game. Check your connection and try again.';
+
 /** Firebase codes that mean the stored sign-in can no longer be renewed. */
 const SESSION_ENDED_CODES = new Set([
   'auth/invalid-refresh-token',
@@ -20,76 +24,68 @@ const SESSION_ENDED_CODES = new Set([
   'auth/user-not-found',
 ]);
 
-/** What the game needs from the server: it issues each round and scores the answers. */
-export type RemoteGame = {
+/** A signed-in player's game: it issues each round, scores the answers and saves the result. */
+export type SavedGame = {
   /** Starts a game and resolves to the first round's pattern. */
   start(): Promise<Pattern>;
-  /** Sends the taps (and their colours, in a colour round) made in the current round. Rejects when the server refuses them. */
+  /** Scores the taps (and their colours, in a colour round) of the current round. Rejects when they do not add up. */
   answer(
     taps: number[],
     colours?: number[],
   ): Promise<({ kind: 'continue' } & Pattern) | { kind: 'over'; best: number }>;
 };
 
-/** A game played against the server's API, signed in with the player's ID token. */
-export function createRemoteGame(getToken: () => Promise<string>, daily = false): RemoteGame {
-  let gameId = '';
-  let round = 0;
+const patternOf = (game: Game): Pattern => ({
+  targets: game.targets,
+  colours: game.colours,
+  colourCount: colourCountForRound(game.level),
+  ordered: isOrderLevel(game.level),
+});
 
-  async function post<T>(path: string, body?: unknown): Promise<T> {
-    // The token is fetched outside the try below: a stored sign-in that can no longer be renewed
-    // is an expired session, not a server that cannot be reached.
-    let token: string;
-    try {
-      token = await getToken();
-    } catch (e) {
-      const code = (e as { code?: string } | null)?.code;
-      console.error('Could not get a sign-in token:', code ?? 'unknown');
-      if (code && SESSION_ENDED_CODES.has(code)) throw new RequestError(describeRouteError(401), 401);
-      throw new RequestError(describeRouteError());
-    }
-    let res: Response;
-    try {
-      res = await fetch(path, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-    } catch {
-      throw new RequestError(describeRouteError());
-    }
-    if (!res.ok) {
-      const detail = (await res.json().catch(() => null)) as { step?: string; ref?: string } | null;
-      throw new RequestError(describeRouteError(res.status, detail), res.status);
-    }
-    return (await res.json()) as T;
-  }
+const codeOf = (e: unknown) => (e as { code?: string } | null)?.code;
+
+export function createSavedGame(
+  player: Player,
+  renewSignIn: () => Promise<unknown>,
+  daily = false,
+): SavedGame {
+  let game: Game | undefined;
 
   return {
     async start() {
-      const game = await post<{ gameId: string; round: number } & Partial<Pattern> & { targets: number[] }>(
-        '/api/game/start',
-        { daily },
-      );
-      gameId = game.gameId;
-      round = game.round;
-      return { targets: game.targets, colours: game.colours ?? [], colourCount: game.colourCount ?? 0, ordered: game.ordered ?? false };
+      try {
+        // A sign-in that can no longer be renewed is an expired session, not a lost connection.
+        await renewSignIn();
+        const now = Date.now();
+        const fresh = newGame(player.uid, now, undefined, daily ? { counted: false } : undefined);
+        if (fresh.day) fresh.counted = await claimDailyAttempt(player, fresh.day);
+        game = fresh;
+        return patternOf(fresh);
+      } catch (e) {
+        const code = codeOf(e);
+        console.error('[game:start]', code ?? 'no-code', e);
+        if (code && SESSION_ENDED_CODES.has(code)) throw new RequestError(SESSION_EXPIRED, 401);
+        throw new RequestError(START_FAILED);
+      }
     },
     async answer(taps, colours) {
-      const result = await post<
-        ({ kind: 'continue'; round: number } & Pattern) | { kind: 'over'; best: number }
-      >('/api/game/answer', { gameId, round, taps, ...(colours?.length ? { colours } : {}) });
-      if (result.kind === 'continue') {
-        round = result.round;
-        return {
-          kind: 'continue',
-          targets: result.targets,
-          colours: result.colours ?? [],
-          colourCount: result.colourCount ?? 0,
-          ordered: result.ordered ?? false,
-        };
+      if (!game) throw new Error('No game has been started.');
+      const outcome = submitAnswer(game, game.level, taps, Date.now(), undefined, colours);
+      if (outcome.kind === 'rejected') {
+        game = outcome.game;
+        throw new Error('Those taps do not add up.');
       }
-      return { kind: 'over', best: result.best };
+      if (outcome.kind === 'continue') {
+        game = outcome.game;
+        return { kind: 'continue', ...patternOf(game) };
+      }
+      const best = await saveResult(
+        player,
+        outcome.game.score,
+        outcome.game.counted ? outcome.game.day : undefined,
+      );
+      game = outcome.game;
+      return { kind: 'over', best };
     },
   };
 }
