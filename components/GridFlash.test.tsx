@@ -129,6 +129,34 @@ describe('Grid Flash', () => {
     expect(screen.queryByTestId('colour-count')).toBeNull();
   });
 
+  it('keeps the colour buttons next to the grid, in the same place, for the whole colour round', () => {
+    render(<GridFlash />);
+    play();
+    for (let round = 1; round < COLOUR_START_LEVEL; round++) playRoundCorrectly();
+    // Already there while the pattern flashes, so the layout does not jump when the answer phase starts.
+    const group = screen.getByRole('radiogroup', { name: 'Colour' });
+    const grid = cells()[0].parentElement!;
+    expect(group.parentElement).toBe(grid.parentElement);
+    expect(screen.getAllByRole('radio').every((r) => (r as HTMLButtonElement).disabled)).toBe(true);
+    hide();
+    expect(screen.getByRole('radiogroup', { name: 'Colour' })).toBe(group);
+    expect(screen.getAllByRole('radio').every((r) => !(r as HTMLButtonElement).disabled)).toBe(true);
+  });
+
+  it('caps the grid by the screen height and keeps every colour button at least 44px', () => {
+    render(<GridFlash />);
+    play();
+    for (let round = 1; round < COLOUR_START_LEVEL; round++) playRoundCorrectly();
+    expect(cells()[0].parentElement!.className).toContain('100dvh');
+    screen.getAllByRole('radio').forEach((r) => expect(r.className).toMatch(/min-h-12 min-w-12/));
+  });
+
+  it('shows no colour buttons on a round without colours', () => {
+    render(<GridFlash />);
+    play();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
   it('starts a new game from the game over screen', () => {
     render(<GridFlash />);
     play();
