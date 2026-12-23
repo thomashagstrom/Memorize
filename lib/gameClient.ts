@@ -1,4 +1,4 @@
-import { colourCountForRound, isOrderLevel, type Pattern } from '@/lib/gridFlash';
+import { colourCountForRound, isOrderLevel, pauseMsForRound, type Pattern } from '@/lib/gridFlash';
 import { newGame, submitAnswer, type Game } from '@/lib/gameSession';
 import { claimDailyAttempt, saveResult, type Player } from '@/lib/scoreStore';
 
@@ -41,6 +41,7 @@ const patternOf = (game: Game): Pattern => ({
   colourCount: colourCountForRound(game.level),
   ordered: isOrderLevel(game.level),
   reverse: game.reverse ?? false,
+  pauseMs: pauseMsForRound(game.level),
 });
 
 const codeOf = (e: unknown) => (e as { code?: string } | null)?.code;

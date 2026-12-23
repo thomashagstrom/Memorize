@@ -1,4 +1,4 @@
-import { colourCountForRound, isOrderLevel, patternForRound, seededRandom, utcDay } from '@/lib/gridFlash';
+import { colourCountForRound, flashMsForRound, isOrderLevel, patternForRound, pauseMsForRound, seededRandom, utcDay } from '@/lib/gridFlash';
 
 /** Time the player is shown the pattern before they can answer. */
 export const MIN_VIEW_MS = 1200;
@@ -78,6 +78,11 @@ export function submitAnswer(
   if (round !== game.level) return reject(game);
   if (taps.length === 0 || !taps.every((t) => Number.isInteger(t))) return reject(game);
   if (now - game.issuedAt < MIN_VIEW_MS + MIN_TAP_MS * taps.length) return reject(game);
+  // At a pause level the answer may only come once the flash and then the pause have ended.
+  const pauseMs = pauseMsForRound(game.level);
+  if (pauseMs > 0 && now - game.issuedAt < flashMsForRound(game.level, game.targets.length) + pauseMs) {
+    return reject(game);
+  }
 
   // In a colour round every tap names one of that level's colours; a round claiming a different colour count is rejected.
   const coloured = (game.colours ?? []).length > 0;
