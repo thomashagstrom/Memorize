@@ -16,6 +16,8 @@ export type Round = {
   ordered?: boolean;
   /** In an order round, whether the cells must be tapped back in the opposite order to the flash. */
   reverse?: boolean;
+  /** How long the grid stays blank after the flash before the player may answer, in milliseconds. */
+  pauseMs?: number;
 };
 
 export type TapResult =
@@ -39,7 +41,7 @@ export const COLOURS = [
 ] as const;
 
 /** What a round shows: the lit cells and, parallel to them, each one's colour (an index into COLOURS; empty below the colour starting level). */
-export type Pattern = { targets: number[]; colours: number[]; colourCount: number; ordered?: boolean; reverse?: boolean };
+export type Pattern = { targets: number[]; colours: number[]; colourCount: number; ordered?: boolean; reverse?: boolean; pauseMs?: number };
 
 /** The first round whose cells flash one at a time and must be tapped in that order; it comes after the colour count has reached every colour. */
 export const ORDER_START_LEVEL = 8;
@@ -49,6 +51,24 @@ export const isOrderLevel = (round: number) => round >= ORDER_START_LEVEL;
 
 /** How long each cell stays lit in an order round, in milliseconds. */
 export const ORDER_FLASH_MS = 700;
+
+/** The first round with a blank pause between the flash and the player's turn. */
+export const PAUSE_START_LEVEL = 12;
+/** The pause grows by this much each level from the pause starting level. */
+export const PAUSE_MS_PER_LEVEL = 1000;
+/** The longest pause, in milliseconds. */
+export const MAX_PAUSE_MS = 4000;
+
+/** How long the grid stays blank after the flash before the player may answer: none below the pause starting level, then longer each level up to a maximum. Whole seconds, so the countdown counts in seconds. */
+export function pauseMsForRound(round: number): number {
+  if (round < PAUSE_START_LEVEL) return 0;
+  return Math.min(PAUSE_MS_PER_LEVEL * (round - PAUSE_START_LEVEL + 1), MAX_PAUSE_MS);
+}
+
+/** How long a round's flash lasts, in milliseconds: one cell at a time in an order round, otherwise all together. */
+export function flashMsForRound(round: number, cells: number): number {
+  return isOrderLevel(round) ? ORDER_FLASH_MS * cells : viewMsForCells(cells);
+}
 
 /** Whether lit cells have colours in a round. */
 export const hasColours = (round: number) => round >= COLOUR_START_LEVEL;
@@ -76,6 +96,7 @@ export function patternForRound(round: number, random?: () => number): Pattern {
     colourCount,
     ordered,
     reverse: ordered && rand() < 0.5,
+    pauseMs: pauseMsForRound(round),
   };
 }
 

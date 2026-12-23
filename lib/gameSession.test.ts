@@ -5,7 +5,9 @@ import {
   COLOURS,
   ORDER_START_LEVEL,
   colourCountForRound,
+  flashMsForRound,
   gridSizeForRound,
+  pauseMsForRound,
   patternForRound,
   seededRandom,
   utcDay,
@@ -215,7 +217,7 @@ describe('endless rounds', () => {
     for (let round = 1; round <= 15; round++) {
       const previous = game.targets;
       const previousColours = game.colours;
-      now += MIN_VIEW_MS + MIN_TAP_MS * previous.length + 1;
+      now += Math.max(MIN_VIEW_MS, flashMsForRound(round, previous.length) + pauseMsForRound(round)) + MIN_TAP_MS * previous.length + 1;
       const taps = game.reverse ? [...previous].reverse() : [...previous];
       const colours = game.reverse ? [...previousColours].reverse() : [...previousColours];
       const outcome = submitAnswer(game, round, taps, now, undefined, colours);

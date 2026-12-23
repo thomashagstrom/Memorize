@@ -15,7 +15,7 @@ import {
   type Round,
 } from '@/lib/gridFlash';
 
-type Phase = 'idle' | 'loading' | 'notice' | 'showing' | 'input' | 'over';
+type Phase = 'idle' | 'loading' | 'notice' | 'showing' | 'pause' | 'input' | 'over';
 
 /** Browser storage key remembering that the player has been told the order counts. */
 const ORDER_NOTICE_KEY = 'grid-flash-order-notice-seen';
@@ -40,19 +40,38 @@ export default function GridFlash({
   const [colour, setColour] = useState(0);
   // Which cell of an order round is lit while it is being shown.
   const [step, setStep] = useState(0);
+  // Whole seconds left of the pause between the flash and the player's turn.
+  const [countdown, setCountdown] = useState(0);
   const [orderNoticeSeen, setOrderNoticeSeen] = useState(false);
+
+  /** Moves from the flash to the blank pause when the round has one, otherwise straight to the player's turn. */
+  function endFlash() {
+    const seconds = Math.ceil((round.pauseMs ?? 0) / 1000);
+    if (seconds > 0) {
+      setCountdown(seconds);
+      setPhase('pause');
+    } else {
+      setPhase('input');
+    }
+  }
+
+  useEffect(() => {
+    if (phase !== 'pause') return;
+    const timer = setTimeout(() => (countdown > 1 ? setCountdown(countdown - 1) : setPhase('input')), 1000);
+    return () => clearTimeout(timer);
+  }, [phase, countdown]);
 
   useEffect(() => {
     if (phase !== 'showing') return;
     if (round.ordered) {
       // One cell at a time, each lit for ORDER_FLASH_MS, then the player's turn.
       const timer = setTimeout(
-        () => (step + 1 < round.targets.length ? setStep(step + 1) : setPhase('input')),
+        () => (step + 1 < round.targets.length ? setStep(step + 1) : endFlash()),
         flashMs ?? ORDER_FLASH_MS,
       );
       return () => clearTimeout(timer);
     }
-    const timer = setTimeout(() => setPhase('input'), flashMs ?? viewMsForCells(round.targets.length));
+    const timer = setTimeout(endFlash, flashMs ?? viewMsForCells(round.targets.length));
     return () => clearTimeout(timer);
   }, [phase, round, flashMs, step]);
 
@@ -191,8 +210,21 @@ export default function GridFlash({
         </div>
       )}
       <p aria-live="polite">
-        {phase === 'loading' ? 'Loading…' : phase === 'showing' ? 'Watch…' : phase === 'notice' ? '' : 'Your turn'}
+        {phase === 'loading'
+          ? 'Loading…'
+          : phase === 'showing'
+            ? 'Watch…'
+            : phase === 'pause'
+              ? 'Hold the pattern in your head…'
+              : phase === 'notice'
+                ? ''
+                : 'Your turn'}
       </p>
+      {phase === 'pause' && (
+        <p data-testid="pause-countdown" className="text-2xl font-bold">
+          {countdown}
+        </p>
+      )}
       <div
         className="grid w-full gap-1"
         style={{
