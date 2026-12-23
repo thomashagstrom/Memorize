@@ -187,7 +187,8 @@ export default function GridFlash({
   const flashingCell = round.ordered && phase === 'showing' ? round.targets[step] : undefined;
 
   return (
-    <section className="flex w-full flex-col items-center gap-4" aria-label="Grid Flash">
+    <section className="flex w-full flex-col items-center gap-2" aria-label="Grid Flash">
+      <div className="flex flex-wrap justify-center gap-x-3 text-sm">
       <p>Round {level}</p>
       <p>Cells to remember: {round.targets.length}</p>
       {coloured && <p data-testid="colour-count">Colours: {colourCount}</p>}
@@ -196,6 +197,7 @@ export default function GridFlash({
           Reverse
         </p>
       )}
+      </div>
       {phase === 'notice' && (
         <div role="alert" className="flex flex-col items-center gap-2">
           <p data-testid="order-notice">
@@ -225,12 +227,16 @@ export default function GridFlash({
           {countdown}
         </p>
       )}
+      {/* The grid's side is capped by the screen height too, so grid and colour buttons fit without scrolling. */}
+      <div className="flex w-full flex-col items-center gap-2 landscape:flex-row landscape:justify-center landscape:gap-6">
       <div
-        className="grid w-full gap-1"
-        style={{
-          gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
-          maxWidth: `${size * 5}rem`,
-        }}
+        className="grid w-[min(100%,var(--grid-max),calc(100dvh-18rem))] gap-1 landscape:w-[min(var(--grid-max),calc(100dvh-14rem),calc(100vw-16rem))]"
+        style={
+          {
+            gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+            '--grid-max': `${size * 5}rem`,
+          } as React.CSSProperties
+        }
       >
         {Array.from({ length: size * size }, (_, cell) => {
           const lit =
@@ -259,13 +265,14 @@ export default function GridFlash({
           );
         })}
       </div>
-      {coloured && phase === 'input' && (
-        <div role="radiogroup" aria-label="Colour" className="flex flex-wrap justify-center gap-2">
+      {coloured && (
+        <div role="radiogroup" aria-label="Colour" className="flex flex-wrap justify-center gap-2 landscape:flex-col">
           {palette.map((c, i) => (
             <button
               key={c.name}
               role="radio"
               aria-checked={colour === i}
+              disabled={phase !== 'input'}
               onClick={() => setColour(i)}
               onKeyDown={(e) => {
                 if (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp') {
@@ -277,7 +284,7 @@ export default function GridFlash({
                 setColour(next);
                 (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
               }}
-              className={`min-h-12 min-w-12 rounded px-3 ${c.className} ${
+              className={`min-h-12 min-w-12 rounded px-3 disabled:opacity-60 ${c.className} ${
                 colour === i ? 'ring-4 ring-slate-900 ring-offset-2' : ''
               }`}
             >
@@ -286,6 +293,7 @@ export default function GridFlash({
           ))}
         </div>
       )}
+      </div>
     </section>
   );
 }
