@@ -188,8 +188,12 @@ export default function GridFlash({
 
   return (
     <section className="flex w-full flex-col items-center gap-2" aria-label="Grid Flash">
-      <div className="flex flex-wrap justify-center gap-x-3 text-sm">
+      <div
+        data-testid="status-bar"
+        className="sticky top-0 z-10 flex w-full flex-wrap justify-center gap-x-3 bg-[var(--background)] py-1 text-sm"
+      >
       <p>Round {level}</p>
+      <p data-testid="current-score">Score: {score}</p>
       <p>Cells to remember: {round.targets.length}</p>
       {coloured && <p data-testid="colour-count">Colours: {colourCount}</p>}
       {round.reverse && (phase === 'showing' || phase === 'input') && (
@@ -230,11 +234,13 @@ export default function GridFlash({
       {/* The grid's side is capped by the screen height too, so grid and colour buttons fit without scrolling. */}
       <div className="flex w-full flex-col items-center gap-2 landscape:flex-row landscape:justify-center landscape:gap-6">
       <div
-        className="grid w-[min(100%,var(--grid-max),calc(100dvh-18rem))] gap-1 landscape:w-[min(var(--grid-max),calc(100dvh-14rem),calc(100vw-16rem))]"
+        className="grid w-[max(var(--grid-min),min(100%,var(--grid-max),calc(100dvh-18rem)))] gap-1 landscape:w-[max(var(--grid-min),min(var(--grid-max),calc(100dvh-14rem),calc(100vw-16rem)))]"
         style={
           {
             gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
             '--grid-max': `${size * 5}rem`,
+            // Never narrower than a tap target per cell plus the gaps.
+            '--grid-min': `calc(${size} * var(--tap-target) + ${size - 1} * 0.25rem)`,
           } as React.CSSProperties
         }
       >

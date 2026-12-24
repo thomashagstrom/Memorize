@@ -76,6 +76,26 @@ describe('Grid Flash', () => {
     expect(screen.getByText('Cells to remember: 3')).toBeTruthy();
   });
 
+  it('keeps level and current score in a sticky bar at the top throughout a round', () => {
+    render(<GridFlash />);
+    play();
+    const bar = screen.getByTestId('status-bar');
+    expect(bar.className).toContain('sticky');
+    expect(bar.className).toContain('top-0');
+    expect(bar.textContent).toContain('Round 1');
+    expect(screen.getByTestId('current-score').textContent).toBe('Score: 0');
+    playRoundCorrectly();
+    expect(screen.getByTestId('current-score').textContent).toBe('Score: 1');
+  });
+
+  it('never sizes the grid below one tap target per cell', () => {
+    render(<GridFlash />);
+    play();
+    const grid = cells()[0].parentElement as HTMLElement;
+    expect(grid.style.getPropertyValue('--grid-min')).toContain('var(--tap-target)');
+    expect(grid.className).toContain('max(var(--grid-min)');
+  });
+
   it('keeps a larger pattern visible longer than the first round', () => {
     render(<GridFlash />);
     play();

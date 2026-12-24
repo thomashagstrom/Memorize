@@ -96,7 +96,7 @@ export default function GameShell() {
 
   return (
     <>
-      <header className="flex items-center justify-end gap-3 p-4">
+      <header className="flex flex-wrap items-center justify-end gap-3 p-2">
         <Link href="/leaderboard" className="rounded border px-3 py-1">
           Leaderboard
         </Link>
@@ -108,7 +108,7 @@ export default function GameShell() {
             Sign in with Google
           </button>
         ) : (
-          <section aria-label="Profile" className="flex items-center gap-3">
+          <section aria-label="Profile" className="flex flex-wrap items-center gap-3">
             <span>{user.displayName ?? user.email ?? 'Player'}</span>
             <span>
               Best score: <strong data-testid="best-score">{best && best.uid === uid ? best.value : '…'}</strong>
@@ -124,7 +124,7 @@ export default function GameShell() {
       </header>
       {error ? <p role="alert" className="text-center">{error}</p> : null}
       {user ? (
-        <div className="flex justify-center gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {[false, true].map((d) => (
             <button
               key={String(d)}
