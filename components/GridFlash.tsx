@@ -49,12 +49,14 @@ export default function GridFlash({
   // Set while the correct/wrong banner is shown, before the next round (or game over) starts.
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [pendingNext, setPendingNext] = useState<Pattern | 'over' | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(query.matches);
     const onChange = () => setReducedMotion(query.matches);
     query.addEventListener?.('change', onChange);
     return () => query.removeEventListener?.('change', onChange);

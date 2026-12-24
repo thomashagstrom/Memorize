@@ -43,6 +43,7 @@ async function loseGame() {
   const lit = cells().flatMap((c, i) => (c.getAttribute('data-lit') === 'true' ? [i] : []));
   act(() => void vi.advanceTimersByTime(5000));
   fireEvent.click(cells().find((_, i) => !lit.includes(i))!);
+  act(() => void vi.advanceTimersByTime(1000));
 }
 
 describe('Sign in with Google', () => {
