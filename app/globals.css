@@ -1,23 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #525252;
-  --accent: #1d4ed8;
-  --accent-foreground: #ffffff;
-  --focus-ring: #1d4ed8;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #a3a3a3;
-    --accent: #93c5fd;
-    --accent-foreground: #0a0a0a;
-    --focus-ring: #93c5fd;
-  }
+  --background: #2e1065;
+  --foreground: #ffffff;
+  --muted: #ddd6fe;
+  --surface: #4c1d95;
+  --primary: #22d3ee;
+  --primary-foreground: #1e1b4b;
+  --secondary: #5b21b6;
+  --secondary-foreground: #ffffff;
+  --accent: #67e8f9;
+  --accent-foreground: #1e1b4b;
+  --focus-ring: #fde047;
 }
 
 body {
@@ -25,6 +19,47 @@ body {
   color: var(--foreground);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   line-height: 1.5;
+  font-weight: 600;
+}
+
+/* Shared button theme: rounded, bold, large touch targets. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.3);
+}
+
+.btn:active {
+  transform: translateY(2px);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.btn-secondary {
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  border: 2px solid var(--muted);
+}
+
+.btn-lg {
+  min-height: 4rem;
+  padding: 0.75rem 3rem;
+  font-size: 1.5rem;
+}
+
+.badge {
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 800;
 }
 
 a {

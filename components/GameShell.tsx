@@ -97,12 +97,12 @@ export default function GameShell() {
   return (
     <>
       <header className="flex items-center justify-end gap-3 p-4">
-        <Link href="/leaderboard" className="rounded border px-3 py-1">
+        <Link href="/leaderboard" className="btn btn-secondary">
           Leaderboard
         </Link>
         {user === undefined ? null : user === null ? (
           <button
-            className="rounded border px-3 py-1"
+            className="btn btn-secondary"
             onClick={() => void signIn()}
           >
             Sign in with Google
@@ -114,7 +114,7 @@ export default function GameShell() {
               Best score: <strong data-testid="best-score">{best && best.uid === uid ? best.value : '…'}</strong>
             </span>
             <button
-              className="rounded border px-3 py-1"
+              className="btn btn-secondary"
               onClick={() => void signOut(getFirebase().auth)}
             >
               Sign out
@@ -129,7 +129,7 @@ export default function GameShell() {
             <button
               key={String(d)}
               aria-pressed={daily === d}
-              className={`rounded border px-3 py-1 ${daily === d ? 'bg-blue-700 text-white' : ''}`}
+              className={`btn ${daily === d ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setDaily(d)}
             >
               {d ? 'Daily challenge' : 'Free play'}
