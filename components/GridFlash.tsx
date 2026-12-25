@@ -15,10 +15,13 @@ import {
   type Round,
 } from '@/lib/gridFlash';
 
-type Phase = 'idle' | 'loading' | 'notice' | 'showing' | 'pause' | 'input' | 'over';
+type Phase = 'idle' | 'loading' | 'notice' | 'showing' | 'pause' | 'input' | 'feedback' | 'over';
 
 /** Browser storage key remembering that the player has been told the order counts. */
 const ORDER_NOTICE_KEY = 'grid-flash-order-notice-seen';
+
+/** How long the correct/wrong banner stays up before the next round (or game over) takes over. */
+export const FEEDBACK_MS = 700;
 
 /** Grid Flash: watch the lit cells, then tap them from memory. */
 export default function GridFlash({
@@ -43,6 +46,21 @@ export default function GridFlash({
   // Whole seconds left of the pause between the flash and the player's turn.
   const [countdown, setCountdown] = useState(0);
   const [orderNoticeSeen, setOrderNoticeSeen] = useState(false);
+  // Set while the correct/wrong banner is shown, before the next round (or game over) starts.
+  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
+  const [pendingNext, setPendingNext] = useState<Pattern | 'over' | null>(null);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReducedMotion(query.matches);
+    query.addEventListener?.('change', onChange);
+    return () => query.removeEventListener?.('change', onChange);
+  }, []);
 
   /** Moves from the flash to the blank pause when the round has one, otherwise straight to the player's turn. */
   function endFlash() {
@@ -103,6 +121,25 @@ export default function GridFlash({
     show(pattern);
   }
 
+  /** Shows the correct/wrong banner, then moves on to the next round or game over. */
+  function showResult(outcome: 'correct' | 'wrong', next: Pattern | 'over') {
+    setFeedback(outcome);
+    setPendingNext(next);
+    setPhase('feedback');
+  }
+
+  useEffect(() => {
+    if (phase !== 'feedback') return;
+    const timer = setTimeout(() => {
+      setFeedback(null);
+      if (pendingNext === 'over') endGame();
+      else if (pendingNext) nextRound(pendingNext);
+      setPendingNext(null);
+    }, FEEDBACK_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   function onTap(cell: number) {
     if (phase !== 'input') return;
     const result = tapCell(round, cell, colour);
@@ -111,14 +148,14 @@ export default function GridFlash({
       return;
     }
     if (!remote) {
-      if (result.kind === 'wrong') endGame();
-      else nextRound(patternForRound(level + 1));
+      if (result.kind === 'wrong') showResult('wrong', 'over');
+      else showResult('correct', patternForRound(level + 1));
       return;
     }
     // The server judges the taps and issues the next round, if any.
     setPhase('loading');
     remote.answer([...round.taps, cell], coloured ? [...(round.tapColours ?? []), colour] : undefined).then(
-      (reply) => (reply.kind === 'continue' ? nextRound(reply) : endGame()),
+      (reply) => (reply.kind === 'continue' ? showResult('correct', reply) : showResult('wrong', 'over')),
       endGame,
     );
   }
@@ -218,10 +255,22 @@ export default function GridFlash({
             ? 'Watch…'
             : phase === 'pause'
               ? 'Hold the pattern in your head…'
-              : phase === 'notice'
+              : phase === 'notice' || phase === 'feedback'
                 ? ''
                 : 'Your turn'}
       </p>
+      {phase === 'feedback' && feedback && (
+        <div
+          role="status"
+          data-testid="feedback-banner"
+          data-feedback={feedback}
+          className={`rounded px-4 py-2 text-lg font-bold text-white ${
+            feedback === 'correct' ? 'bg-green-700' : 'bg-red-700'
+          } ${reducedMotion ? '' : feedback === 'correct' ? 'animate-pulse' : 'animate-bounce'}`}
+        >
+          {feedback === 'correct' ? '✓ Correct!' : '✕ Missed'}
+        </div>
+      )}
       {phase === 'pause' && (
         <p data-testid="pause-countdown" className="text-2xl font-bold">
           {countdown}
