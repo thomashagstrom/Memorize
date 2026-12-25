@@ -57,7 +57,7 @@ export default function Leaderboard() {
           <button
             key={b}
             aria-pressed={board === b}
-            className={`rounded border px-3 py-1 ${board === b ? 'bg-blue-700 text-white' : ''}`}
+            className={`btn ${board === b ? 'btn-primary' : 'btn-secondary'}`}
             onClick={() => {
               if (b === board) return;
               setStatus('loading');
@@ -77,7 +77,7 @@ export default function Leaderboard() {
       ) : status === 'error' ? (
         <div role="alert" className="flex flex-col items-center gap-2">
           <p>Couldn&apos;t load the leaderboard</p>
-          <button className="rounded border px-3 py-1" onClick={() => void retry()}>
+          <button className="btn btn-secondary" onClick={() => void retry()}>
             Retry
           </button>
         </div>
@@ -90,7 +90,7 @@ export default function Leaderboard() {
               {data.top.map((entry) => (
                 <li
                   key={entry.uid}
-                  className="flex items-center justify-between rounded px-3 py-2 odd:bg-slate-100"
+                  className="flex items-center justify-between rounded-2xl px-3 py-2 odd:bg-[var(--surface)]"
                 >
                   <span className="flex items-center gap-2">
                     <span aria-hidden className="w-6 text-right">
@@ -98,7 +98,7 @@ export default function Leaderboard() {
                     </span>
                     <span>{entry.displayName}</span>
                     {user && user.uid === entry.uid ? (
-                      <span className="rounded bg-blue-700 px-2 py-0.5 text-xs text-white">You</span>
+                      <span className="badge px-2 py-0.5 text-xs">You</span>
                     ) : null}
                   </span>
                   <strong>{entry.score}</strong>
@@ -109,7 +109,7 @@ export default function Leaderboard() {
               <div className="flex items-center justify-between rounded border-t px-3 py-2 font-semibold">
                 <span>
                   {data.self.rank}. {data.self.displayName}{' '}
-                  <span className="rounded bg-blue-700 px-2 py-0.5 text-xs text-white">You</span>
+                  <span className="badge px-2 py-0.5 text-xs">You</span>
                 </span>
                 <strong>{data.self.score}</strong>
               </div>

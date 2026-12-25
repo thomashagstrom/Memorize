@@ -194,7 +194,7 @@ export default function GridFlash({
       <section className="flex flex-col items-center gap-4" aria-label="Grid Flash">
         <p>Test your memory</p>
         <button
-          className="rounded bg-blue-700 px-6 py-3 text-white hover:bg-blue-800"
+          className="btn btn-primary btn-lg"
           onClick={newGame}
         >
           {startFailed ? 'Try again' : 'Play'}
@@ -211,7 +211,7 @@ export default function GridFlash({
           Final score: <strong data-testid="final-score">{score}</strong>
         </p>
         <button
-          className="rounded bg-blue-700 px-6 py-3 text-white hover:bg-blue-800"
+          className="btn btn-primary"
           onClick={newGame}
         >
           Play again
@@ -241,7 +241,7 @@ export default function GridFlash({
             From now on the order counts: squares light up one after another, and you must tap them in the same order.
           </p>
           <button
-            className="rounded bg-blue-700 px-6 py-3 text-white hover:bg-blue-800"
+            className="btn btn-primary"
             onClick={() => setPhase('showing')}
           >
             Show me
@@ -264,7 +264,7 @@ export default function GridFlash({
           role="status"
           data-testid="feedback-banner"
           data-feedback={feedback}
-          className={`rounded px-4 py-2 text-lg font-bold text-white ${
+          className={`rounded-2xl px-4 py-2 text-lg font-bold text-white ${
             feedback === 'correct' ? 'bg-green-700' : 'bg-red-700'
           } ${reducedMotion ? '' : feedback === 'correct' ? 'animate-pulse' : 'animate-bounce'}`}
         >
@@ -305,7 +305,7 @@ export default function GridFlash({
               data-lit={lit}
               disabled={phase !== 'input'}
               onClick={() => onTap(cell)}
-              className={`aspect-square w-full rounded border-2 border-blue-900 ${
+              className={`aspect-square w-full rounded-2xl border-4 border-indigo-950 ${
                 shown ? shown.className : lit ? 'bg-yellow-300' : 'bg-slate-200'
               } text-2xl font-bold`}
             >
@@ -333,8 +333,8 @@ export default function GridFlash({
                 setColour(next);
                 (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
               }}
-              className={`min-h-12 min-w-12 rounded px-3 disabled:opacity-60 ${c.className} ${
-                colour === i ? 'ring-4 ring-slate-900 ring-offset-2' : ''
+              className={`min-h-12 min-w-12 rounded-2xl px-3 font-bold disabled:opacity-60 ${c.className} ${
+                colour === i ? 'ring-4 ring-white ring-offset-2 ring-offset-[#2e1065]' : ''
               }`}
             >
               {c.glyph} {c.name}
